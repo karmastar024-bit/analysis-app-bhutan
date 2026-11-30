@@ -171,7 +171,7 @@ def _paragraph(value, style):
     return Paragraph(value, style)
 
 
-def _styles():
+def _styles(*, tibetan=False):
 
     base = getSampleStyleSheet()
 
@@ -214,7 +214,7 @@ def _styles():
         ),
     }
 
-    if current_lang() == "dz":
+    if tibetan or current_lang() == "dz":
         from reportlab.pdfbase import pdfmetrics
         from reportlab.pdfbase.ttfonts import TTFont
         with _FONT_LOCK:
@@ -454,5 +454,41 @@ def create_distribution_pdf(result, bins):
              _paragraph(escape(result["interpretation"].replace("α", "alpha")), styles["body"])]
     for warning in result["warnings"]:
         story.extend([Spacer(1, 6), _paragraph(escape(warning), styles["note"])])
+    doc.build(story)
+    return buffer.getvalue()
+
+
+def create_question_labels_pdf(questions, rows):
+    """Print the teacher's current labels using the shared item report styles."""
+    buffer = BytesIO()
+    title = translate("Bloom’s Taxonomy and Competency Check")
+    doc = SimpleDocTemplate(buffer, pagesize=landscape(A4), title=title,
+                            leftMargin=15 * mm, rightMargin=15 * mm,
+                            topMargin=15 * mm, bottomMargin=15 * mm)
+    has_tibetan = any(
+        "\u0f00" <= character <= "\u0fff"
+        for question, row in zip(questions, rows)
+        for character in question.identifier + question.text + row["rationale"]
+    )
+    styles = _styles(tibetan=has_tibetan)
+    heading = ParagraphStyle("QuestionLabelsHeader", parent=styles["body"], textColor=colors.white)
+    headers = ("Question ID", "Question text", "Bloom level", "Competency level", "Rationale")
+    data = [[_paragraph(escape(label), heading) for label in headers]]
+    for question, row in zip(questions, rows):
+        cells = (question.identifier, question.text, row["bloom"], row["competency"], row["rationale"])
+        data.append([
+            Paragraph(escape(str(value)).replace("\n", "<br/>"), styles["body"])
+            for value in cells
+        ])
+    available_width = doc.width - 12
+    table = _table(data, [available_width * share for share in (.09, .34, .12, .17, .28)])
+    table.splitInRow = 48
+    story = [
+        _paragraph(escape(title), styles["title"]),
+        _paragraph(f"{translate('Class assessment report')} · {report_date()}", styles["subtitle"]),
+        _paragraph(translate("These labels describe question demand. Use your subject blueprint to confirm the classification."), styles["note"]),
+        Spacer(1, 10),
+        table,
+    ]
     doc.build(story)
     return buffer.getvalue()

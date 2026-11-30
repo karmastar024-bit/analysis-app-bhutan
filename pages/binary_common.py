@@ -8,6 +8,7 @@ import streamlit as st
 from analysis.binary_analysis import analyze_binary
 from analysis import scoring
 from utils.data_validation import validate
+from components.sample_upload import sample_or_upload
 from utils.file_handlers import read_upload
 
 CFG = {
@@ -55,6 +56,7 @@ def render(kind):
         c2.download_button(t("Download Excel template"), download_bytes(sample), sample.name, width="stretch")
 
     up = st.file_uploader(t("Upload .csv or .xlsx"), label_visibility="collapsed", type=["csv", "xlsx"], key=f"up_{kind}")
+    up = sample_or_upload(up, cfg["sample"])
     if up is None:
         return
     try:

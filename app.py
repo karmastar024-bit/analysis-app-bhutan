@@ -12,7 +12,7 @@ from components import workspace
 from result_analysis.workspace import render as result_workspace
 from components.footer import footer
 from pages import (home, true_false, fill_blank, matching, written_response,
-                   score_statistics, guides)
+                   score_statistics, guides, question_labelling)
 
 workspace.preserve_result_choices()
 
@@ -27,6 +27,8 @@ pages = {
     "matching": P(matching.render, title=t("Matching"), icon="🔗", url_path="matching"),
     "written": P(written_response.render, title=t("Written / Essay"), icon="📄", url_path="written"),
     "statistics": P(score_statistics.render, title=t("Test Distribution"), icon="📊", url_path="test-distribution"),
+    "item_statistics": P(home.render_statistics, title=t(home.STATISTICS_BRANCH), url_path="item-statistics"),
+    "question_labelling": P(question_labelling.render, title=t(home.BLOOM_BRANCH), url_path="question-labelling"),
     "about": P(guides.about, title=t("about"), url_path="about"),
     "how": P(guides.how_it_works, title=t("how"), url_path="how-it-works"),
     "guide": P(guides.item_guide, title=t("guide"), url_path="item-analysis-guide"),

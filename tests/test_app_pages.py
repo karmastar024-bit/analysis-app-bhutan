@@ -23,6 +23,9 @@ def test_entry_point_and_navigation():
     at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=90).run()
     assert not at.exception, at.exception
     at.button(key="open_workspace_home").click().run()
+    from components.navigation import PAGES as ROUTES
+    at._page_hash = ROUTES["home"]._script_hash
+    at.button(key="open_item_statistics").click().run()
     assert [b.key for b in at.button if b.key.startswith("choose_")] == [
         "choose_mcq", "choose_true_false", "choose_fill_blank", "choose_matching",
         "choose_written", "choose_statistics",
@@ -41,6 +44,8 @@ def test_language_switch_persists_across_navigation():
     at.button(key="open_workspace_home").click().run()
     from components.navigation import PAGES as ROUTES
     at._page_hash = ROUTES["home"]._script_hash
+    at.button(key="open_item_statistics").click().run()
+    at._page_hash = ROUTES["item_statistics"]._script_hash
     at.button(key="language_dz").click().run()
     assert at.header[0].value == DZ["sec_choose"]
     at.button(key="choose_statistics").click().run()

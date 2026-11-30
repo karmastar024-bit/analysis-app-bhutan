@@ -27,6 +27,16 @@ Both tools provide Excel templates, fictional samples, charts and PDF reports. T
 - **Test distribution:** descriptive statistics, histogram and box plot, with a choice of one-sample t-test or z-test against a target mean. The z-test requires a known population standard deviation. Its PDF includes the distribution chart and hypothesis-test results.
 - **Guides:** explanations of item statistics, decision rules, methodology and data formats.
 
+For a live demonstration, open **Item analysis → Difficulty Index, Discrimination and Distractor Efficiency → True or false**. Select **Use a fictional sample class**, then **Run analysis** to see the score distribution, item decisions and printable PDF. The same sample workflow is available for matching, fill in the blanks and written responses.
+
+### Question labelling with Gemini
+
+Open **Item analysis → Bloom’s Taxonomy and Competency Check**. Download the question-only Excel template and enter up to 50 questions, one per row, with a unique question ID and optional answer options and marking criteria. Upload the workbook, enter a [Google AI Studio API key](https://aistudio.google.com/api-keys) for a free-tier project with billing disabled, and run the analysis. Review or edit the suggestions, then download the printable PDF. Open **Difficulty Index, Discrimination and Distractor Efficiency** for the existing item statistics tools.
+
+The page uses Gemini 3.5 Flash-Lite, which has a [free text tier](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite) subject to project availability and quota. Bloom labels run from Remember to Create. The app uses a separate three-level competency-demand rubric covering foundational knowledge, routine application, and transfer and reasoning. Confirm labels against your subject blueprint. Gemini can flag questions that need more context.
+
+Only submitted question text is sent to Google. Google may use free-tier submissions to improve its products. Keep student data and confidential exam questions out of this form. The question labelling PDF contains question IDs, stems, the reviewed Bloom and competency labels, and rationales.
+
 ### Upload workflow
 
 1. Choose an item type and download its Excel template.

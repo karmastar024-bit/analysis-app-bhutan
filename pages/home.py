@@ -15,7 +15,22 @@ CHOICES = [
 ]
 
 
+BLOOM_BRANCH = "Bloom’s Taxonomy and Competency Check"
+STATISTICS_BRANCH = "Difficulty Index, Discrimination and Distractor Efficiency"
+
+
 def render():
+    st.header(t("Item analysis"))
+    with st.container(key="assessment_list"):
+        for label, target, description in (
+            (BLOOM_BRANCH, "question_labelling", "Upload questions for suggested labels and a printable report."),
+            (STATISTICS_BRANCH, "item_statistics", "Analyse student responses and score distributions."),
+        ):
+            if st.button(f"**{t(label)}** {t(description)}", key=f"open_{target}", width="stretch"):
+                go(target)
+
+
+def render_statistics():
     st.header(t("sec_choose"))
     with st.container(key="assessment_list"):
         for key, target, description in CHOICES:

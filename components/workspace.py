@@ -32,12 +32,11 @@ def clear_result_session():
 def render():
     from components.navigation import go
     st.header(t("Choose an analysis"))
-    st.caption(t("Start with questions or look at results across subjects and classes."))
     choices = [
-        ("home", "Item analysis", "Review questions and responses.",
-         "Multiple choice, true or false, fill in the blanks, matching, written responses and score distributions."),
-        ("results", "Result analysis", "Understand performance across your school.",
-         "Explore a subject, review class results or compare sections using your mark sheets."),
+        ("home", "Item analysis", "Explore what a question asks and how students answered it.",
+         "Check Bloom’s levels and competency, or use class responses to review difficulty, discrimination and distractors."),
+        ("results", "Result analysis", "See how a class performed across subjects.",
+         "Use your mark sheets to review a subject, compare sections and prepare reports."),
     ]
     for column, (target, title, subtitle, detail) in zip(st.columns(2), choices):
         with column, st.container(border=True, key="workspace_" + target):

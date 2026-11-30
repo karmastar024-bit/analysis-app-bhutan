@@ -191,5 +191,6 @@
 :is(.st-key-workspace_home, .st-key-workspace_results) h3 {font-size:clamp(1.5rem,2.5vw,2rem);}
 :is(.st-key-workspace_home, .st-key-workspace_results) [data-testid="stCaptionContainer"] {min-height:5rem;}
 @media(max-width:640px) {
-    :is(.st-key-workspace_home, .st-key-workspace_results) {min-height:unset;}
+    :is(.st-key-workspace_home, .st-key-workspace_results) {min-height:unset; padding:1rem !important;}
+    :is(.st-key-workspace_home, .st-key-workspace_results) [data-testid="stCaptionContainer"] {min-height:unset;}
 }
