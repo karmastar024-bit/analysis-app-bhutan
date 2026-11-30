@@ -1,18 +1,18 @@
 """Teacher review of Bloom and competency-demand suggestions."""
 from hashlib import sha256
-from pathlib import Path
+from html import escape
+from itertools import groupby
 
 import pandas as pd
 import streamlit as st
 
-from analysis.question_labels import BLOOM, COMPETENCY, MAX_QUESTIONS, REVIEW, LabellingError, suggest_labels
+from analysis.question_labels import BLOOM, COMPETENCY, REVIEW, LabellingError, suggest_labels
+from analysis.question_mix import question_mix, WARNING
+from components.charts import question_counts
 from pages.home import BLOOM_BRANCH
 from report_extras import create_question_labels_pdf
-from utils.localized_templates import download_bytes
-from utils.question_workbook import read_questions
+from utils.exam_paper import paper_parts
 from utils.translations import current_lang, t
-
-TEMPLATE = Path(__file__).resolve().parents[1] / "templates" / "question_labelling_template.xlsx"
 
 
 def render():
@@ -27,21 +27,16 @@ def render():
             st.markdown(f"**{t(label)}** · {t(meaning)}")
         st.caption(t("These labels describe question demand. Use your subject blueprint to confirm the classification."))
 
-    instructions, download = st.columns([3, 1.4])
-    instructions.caption(t("Start with the Excel template. Enter one question per row, with its ID and any answer options or marking criteria."))
-    download.download_button(
-        t("Download Excel template"), download_bytes(TEMPLATE), "Question_Labelling_Template.xlsx",
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch",
-    )
-    uploaded = st.file_uploader(t("Upload .xlsx"), type=["xlsx"], label_visibility="collapsed",
-                                key="question_labelling_upload")
+    st.caption(t("Upload your school examination paper in its original order. For diagrams or equations, use PDF."))
+    uploaded = st.file_uploader(t("Examination paper"), type=["pdf", "docx"],
+                                max_upload_size=10, key="question_labelling_upload")
     if uploaded is None:
         return
 
     raw = uploaded.getvalue()
-    signature = sha256(raw).hexdigest()
+    signature = (sha256(raw).hexdigest(), current_lang())
     try:
-        questions = read_questions(raw)
+        paper = paper_parts(uploaded.name, raw)
     except ValueError as error:
         st.error(t(str(error)))
         return
@@ -50,7 +45,7 @@ def render():
         api_key = st.text_input(t("Gemini API key"), type="password", max_chars=256)
         st.markdown(f"[{t('Get a Gemini API key')}](https://aistudio.google.com/api-keys)")
         st.caption(t("Use a Gemini project on the free tier with billing disabled."))
-        st.info(t("Submitting sends these questions to Google. Free-tier submissions may be used to improve Google products. Enter only questions you can share, without student data or confidential exam content."))
+        st.info(t("Submitting shares the exam paper with Google. Free-tier submissions may be used to improve Google products. Use a shareable paper without student data or confidential exam material."))
         submitted = st.form_submit_button(t("Suggest labels with Gemini"), type="primary")
 
     if submitted:
@@ -59,10 +54,7 @@ def render():
         else:
             try:
                 with st.spinner(t("Labelling questions…")):
-                    rows = []
-                    for start in range(0, len(questions), MAX_QUESTIONS):
-                        prompts = [item.prompt() for item in questions[start:start + MAX_QUESTIONS]]
-                        rows.extend(suggest_labels(api_key, prompts, dzongkha=current_lang() == "dz"))
+                    rows = suggest_labels(api_key, paper, dzongkha=current_lang() == "dz")
             except LabellingError as error:
                 st.error(t(str(error)))
             else:
@@ -74,28 +66,40 @@ def render():
         return
 
     st.subheader(t("Review suggested labels"))
-    st.caption(t("Review and edit the latest successful suggestions below."))
-    edited = st.data_editor(
-        pd.DataFrame([{
-            "identifier": question.identifier,
-            "question": question.text,
-            "bloom": t(row["bloom"]),
-            "competency": t(row["competency"]),
-            "rationale": row["rationale"],
-        } for question, row in zip(questions, rows)]),
-        key=f"question_label_editor_{st.session_state['question_label_revision']}_{current_lang()}",
-        hide_index=True,
-        width="stretch",
-        disabled=["identifier", "question"],
-        column_config={
-            "identifier": st.column_config.TextColumn(t("Question ID")),
-            "question": st.column_config.TextColumn(t("Question text")),
-            "bloom": st.column_config.SelectboxColumn(t("Bloom level"), options=[t(x) for x in (*BLOOM, REVIEW)], required=True),
-            "competency": st.column_config.SelectboxColumn(t("Competency level"), options=[t(x) for x in (*COMPETENCY, REVIEW)], required=True),
-            "rationale": st.column_config.TextColumn(t("Rationale"), max_chars=1500, required=True),
-        },
-    )
+    st.caption(t("Check the questions against your paper, then review the labels before printing."))
+    reviewed = []
+    for index, ((section, kind), group) in enumerate(groupby(rows, key=lambda r: (r["section"], r["kind"]))):
+        title = " · ".join(filter(None, (section, t(kind))))
+        st.html(f"<h4>{escape(title)}</h4>")
+        records = [{"identifier": row["identifier"], "question": row["question"],
+                    "bloom": t(row["bloom"]), "competency": t(row["competency"]),
+                    "rationale": row["rationale"]} for row in group]
+        table_slot = st.empty()
+        with st.expander(t("Edit questions and labels")):
+            edited = st.data_editor(
+                pd.DataFrame(records), key=f"exam_editor_{st.session_state['question_label_revision']}_{index}",
+                hide_index=True, width="stretch",
+                column_config={
+                    "identifier": st.column_config.TextColumn(t("Question ID"), required=True),
+                    "question": st.column_config.TextColumn(t("Question text"), required=True),
+                    "bloom": st.column_config.SelectboxColumn(t("Bloom level"), options=[t(x) for x in (*BLOOM, REVIEW)], required=True),
+                    "competency": st.column_config.SelectboxColumn(t("Competency level"), options=[t(x) for x in (*COMPETENCY, REVIEW)], required=True),
+                    "rationale": st.column_config.TextColumn(t("Rationale"), required=True),
+                },
+            )
+        headings = dict(zip(edited.columns, map(t, ("Question ID", "Question text", "Bloom level", "Competency level", "Rationale"))))
+        table = edited.rename(columns=headings).to_html(index=False, border=0, escape=True)
+        table_slot.html(f'<div class="ia-result-table" role="region" aria-label="{escape(title)}" tabindex="0">{table}</div>')
+        reviewed.append((title, edited.to_dict("records")))
+    distributions, note = question_mix(reviewed)
+    for (title, bins), level in zip(distributions, ("Bloom level", "Competency level")):
+        st.subheader(t(title))
+        st.altair_chart(question_counts(bins, level), theme=None, width="stretch")
+    if note == WARNING:
+        st.warning(t(note))
+    elif note:
+        st.info(t(note))
     st.download_button(
-        t("Download PDF report"), create_question_labels_pdf(questions, edited.to_dict("records")),
+        t("Download PDF report"), create_question_labels_pdf(reviewed),
         "Question_Labelling_Report.pdf", "application/pdf", icon=":material/download:", on_click="ignore",
     )
