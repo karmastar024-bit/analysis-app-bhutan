@@ -73,6 +73,8 @@ def test_question_guide_is_reachable_in_both_languages():
 
     app = AppTest.from_file("app.py", default_timeout=45).run()
     guide_page = PAGES["question_guide"]
+    app._page_hash = PAGES["question_labelling"]._script_hash
+    app.run()
     assert any(link.proto.page_script_hash == guide_page._script_hash
                for link in app.get("page_link"))
     app._page_hash = guide_page._script_hash
@@ -87,3 +89,23 @@ def test_question_guide_is_reachable_in_both_languages():
     assert not app.exception
     assert app.header[0].value == t(QUESTION_GUIDE, "dz")
     assert app.tabs[0].label == t("Bloom’s taxonomy", "dz")
+
+
+
+def test_menu_matches_current_analysis_and_ends_with_about_and_contact():
+    from components.navigation import PAGES
+
+    app = AppTest.from_file("app.py", default_timeout=45).run()
+    for key, related, unrelated in (
+        ("question_labelling", "question_guide", "rules"),
+        ("true_false", "rules", "question_guide"),
+        ("statistics", "stat_tests", "rules"),
+        ("results", "contact", "question_guide"),
+    ):
+        app._page_hash = PAGES[key]._script_hash
+        app.run()
+        assert not app.exception
+        hashes = [link.proto.page_script_hash for link in app.get("page_link")]
+        assert PAGES[related]._script_hash in hashes
+        assert PAGES[unrelated]._script_hash not in hashes
+        assert hashes[-2:] == [PAGES["about"]._script_hash, PAGES["contact"]._script_hash]
