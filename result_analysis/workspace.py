@@ -7,7 +7,7 @@ import streamlit as st
 from result_analysis.core.subjects_config import METHODS
 from result_analysis.core.translations import t, LANGUAGES, set_language
 from result_analysis.views import individual, class_result, sections
-from components.navigation import go, header_text, ASSETS
+from components.navigation import ASSETS, go, header_text, menu_footer
 from utils.translations import t as shared_t
 
 
@@ -72,25 +72,35 @@ def render():
                     )
             with st.popover(t("Menu"), icon=":material/menu:"):
                 from components.workspace import workspace_links
-                workspace_links()
-                st.divider()
-                for target, label in [
-                    ("Home", "Bhutan Result Analysis Tool"),
-                    ("Individual Subject Analysis", "Individual subject"),
-                    ("Class Result Analysis", "Class results"),
-                    ("Section Comparison", "Section comparison"),
-                    ("Help/Instructions", "Help / Instructions"),
-                    ("Methodology", "Methodology"),
-                    ("Session", "Session"),
-                    ("Privacy policy", "Privacy policy"),
-                ]:
-                    st.button(
-                        t(label),
-                        key="menu_" + target,
-                        width="stretch",
-                        on_click=navigate,
-                        args=(target,),
-                    )
+
+                with st.container(key="workspace_menu", gap="xsmall"):
+                    workspace_links()
+                    for label, entries in (
+                        ("Result analysis", (
+                            ("Home", "Bhutan Result Analysis Tool"),
+                            ("Individual Subject Analysis", "Individual subject"),
+                            ("Class Result Analysis", "Class results"),
+                            ("Section Comparison", "Section comparison"),
+                        )),
+                        ("Help / Instructions", (
+                            ("Help/Instructions", "Help / Instructions"),
+                            ("Methodology", "Methodology"),
+                            ("Session", "Session"),
+                            ("Privacy policy", "Privacy policy"),
+                        )),
+                    ):
+                        st.divider()
+                        st.caption(shared_t(label))
+                        for target, item_label in entries:
+                            st.button(
+                                t(item_label),
+                                key="menu_" + target,
+                                width="stretch",
+                                type="primary" if target == page else "secondary",
+                                on_click=navigate,
+                                args=(target,),
+                            )
+                    menu_footer()
         header_text(t("Bhutan Result Analysis Tool"), shared_t("subtitle"))
     metadata = {}
     if page == "Home":
