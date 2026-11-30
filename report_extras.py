@@ -10,6 +10,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 from pathlib import Path
 from threading import RLock
+from analysis.question_labels import AO_NOTE
 from analysis.question_mix import question_mix, WARNING
 from utils.translations import translate, current_lang
 from utils.dzongkha import decision_reason
@@ -470,11 +471,12 @@ def create_question_labels_pdf(groups):
                       for text in [title_text, *(v for row in rows for v in row.values())] for ch in text)
     styles = _styles(tibetan=has_tibetan)
     heading = ParagraphStyle("QuestionLabelsHeader", parent=styles["body"], textColor=colors.white)
-    headers = ("Question ID", "Question text", "Bloom level", "Competency level", "Rationale")
+    headers = ("Question ID", "Question text", "Bloom level", "Assessment objective", "Rationale")
     story = [
         _paragraph(escape(title), styles["title"]),
         _paragraph(f"{translate('Class assessment report')} · {report_date()}", styles["subtitle"]),
         _paragraph(translate("These labels describe question demand. Use your subject blueprint to confirm the classification."), styles["note"]),
+        _paragraph(escape(translate(AO_NOTE)), styles["note"]),
         Spacer(1, 10),
     ]
     distributions, note = question_mix(groups)

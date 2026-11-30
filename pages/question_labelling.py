@@ -6,7 +6,7 @@ from itertools import groupby
 import pandas as pd
 import streamlit as st
 
-from analysis.question_labels import BLOOM, COMPETENCY, REVIEW, LabellingError, suggest_labels
+from analysis.question_labels import AO_NOTE, BLOOM, COMPETENCY, COMPETENCY_DESCRIPTIONS, REVIEW, LabellingError, suggest_labels
 from analysis.question_mix import question_mix, WARNING
 from components.charts import question_counts
 from pages.home import BLOOM_BRANCH
@@ -18,14 +18,11 @@ from utils.translations import current_lang, t
 def render():
     st.header(t(BLOOM_BRANCH))
     st.caption(t("Review what each question asks students to do. Use the full stem and any answer options or marking criteria."))
-    with st.expander(t("Competency rubric")):
-        for label, meaning in zip(COMPETENCY, (
-            "Recall or basic understanding.",
-            "Use a taught method in a familiar situation.",
-            "Choose or adapt a method, justify a decision, or solve a nonroutine problem.",
-        )):
+    with st.expander(t("Assessment objectives")):
+        for label, meaning in zip(COMPETENCY, COMPETENCY_DESCRIPTIONS):
             st.markdown(f"**{t(label)}** · {t(meaning)}")
-        st.caption(t("These labels describe question demand. Use your subject blueprint to confirm the classification."))
+        st.caption(t(AO_NOTE))
+        st.link_button(t("BCSEA assessment syllabuses"), "https://bcsea.gov.bt/downloads/assessment-syllabus")
 
     st.caption(t("Upload your school examination paper in its original order. For diagrams or equations, use PDF."))
     uploaded = st.file_uploader(t("Examination paper"), type=["pdf", "docx"],
@@ -34,7 +31,7 @@ def render():
         return
 
     raw = uploaded.getvalue()
-    signature = (sha256(raw).hexdigest(), current_lang())
+    signature = (sha256(raw).hexdigest(), current_lang(), COMPETENCY)
     try:
         paper = paper_parts(uploaded.name, raw)
     except ValueError as error:
@@ -83,16 +80,16 @@ def render():
                     "identifier": st.column_config.TextColumn(t("Question ID"), required=True),
                     "question": st.column_config.TextColumn(t("Question text"), required=True),
                     "bloom": st.column_config.SelectboxColumn(t("Bloom level"), options=[t(x) for x in (*BLOOM, REVIEW)], required=True),
-                    "competency": st.column_config.SelectboxColumn(t("Competency level"), options=[t(x) for x in (*COMPETENCY, REVIEW)], required=True),
+                    "competency": st.column_config.SelectboxColumn(t("Assessment objective"), options=[t(x) for x in (*COMPETENCY, REVIEW)], required=True),
                     "rationale": st.column_config.TextColumn(t("Rationale"), required=True),
                 },
             )
-        headings = dict(zip(edited.columns, map(t, ("Question ID", "Question text", "Bloom level", "Competency level", "Rationale"))))
+        headings = dict(zip(edited.columns, map(t, ("Question ID", "Question text", "Bloom level", "Assessment objective", "Rationale"))))
         table = edited.rename(columns=headings).to_html(index=False, border=0, escape=True)
         table_slot.html(f'<div class="ia-result-table" role="region" aria-label="{escape(title)}" tabindex="0">{table}</div>')
         reviewed.append((title, edited.to_dict("records")))
     distributions, note = question_mix(reviewed)
-    for (title, bins), level in zip(distributions, ("Bloom level", "Competency level")):
+    for (title, bins), level in zip(distributions, ("Bloom level", "Assessment objective")):
         st.subheader(t(title))
         st.altair_chart(question_counts(bins, level), theme=None, width="stretch")
     if note == WARNING:

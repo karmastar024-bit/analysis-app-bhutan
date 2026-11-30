@@ -131,3 +131,55 @@ def feedback():
     st.write(t("feedback_intro", fallback="Found a problem or have an idea? Please do **not** include student data."))
     st.link_button(t("Report an issue on GitHub"), f"{GITHUB}/issues")
     st.link_button(t("Email feedback"), f"mailto:{EMAIL}?subject=Item%20Analyzer%20feedback")
+
+
+QUESTION_GUIDE = "Bloom and assessment objectives guide"
+BLOOM_EXAMPLES = (
+    ("Recall a fact or definition.", "Name two sources of drinking water."),
+    ("Explain an idea in your own words.", "Explain why boiling water can make it safer to drink."),
+    ("Use a method to complete a task.", "Use the given rate to calculate how much water a class needs for one day."),
+    ("Examine how parts of the evidence relate.", "Compare two weekly water-use records and identify what accounts for the largest difference."),
+    ("Make and support a judgment using criteria.", "Recommend one of two water filters using cost and effectiveness as criteria."),
+    ("Design an original plan or product.", "Design a way for your school to collect rainwater within a fixed budget."),
+)
+
+
+def question_guide():
+    from analysis.question_labels import AO_NOTE, BLOOM, COMPETENCY, COMPETENCY_DESCRIPTIONS
+    from analysis.question_mix import BLOOM_TARGET
+    from components.navigation import PAGES
+
+    st.header(t(QUESTION_GUIDE))
+    st.write(t("Use this guide when setting a paper or reviewing suggested labels. Bloom describes the thinking a question demands. Assessment objectives describe the learning the question is meant to assess."))
+    st.page_link(PAGES["question_labelling"], label=t("Open question labelling"), icon=":material/arrow_forward:")
+
+    bloom_tab, ao_tab, review_tab = st.tabs([t(label) for label in
+                                            ("Bloom’s taxonomy", "Assessment objectives", "Review and interpret results")])
+    with bloom_tab:
+        st.caption(t("Read the whole question, answer options and marking scheme. Classify the thinking needed to earn credit."))
+        for level, (description, example) in zip(BLOOM, BLOOM_EXAMPLES):
+            with st.expander(t(level)):
+                st.write(t(description))
+                st.caption(t(example))
+        st.link_button(t("Revised Bloom’s taxonomy reference"),
+                       "https://bcrc.bio.umass.edu/si/sites/bcrc.bio.umass.edu.si/files/Krathwohl_Revised_Taxonomy.pdf")
+
+    with ao_tab:
+        st.caption(t(AO_NOTE))
+        for label, description in zip(COMPETENCY, COMPETENCY_DESCRIPTIONS):
+            with st.expander(t(label)):
+                st.write(t(description))
+        st.info(t("Check each independently marked part. Question format, part number and mark value alone cannot establish an assessment objective."))
+        st.link_button(t("BCSEA assessment syllabuses"), "https://bcsea.gov.bt/downloads/assessment-syllabus")
+        st.link_button(t("National Student-Learning Assessment Framework"),
+                       "https://www.bcsea.bt/uploads/publications/FINAL_National_Student_Learning_Assessment_Framework_2026_Draft.pdf")
+        st.link_button(t("BCSEA competency-based assessment guidelines"),
+                       "https://www.bcsea.bt/uploads/publications/Competency%20Based%20Assessment%20Framework%20-%20BCSEA_sml_1660213406.pdf")
+
+    with review_tab:
+        st.markdown(t("**Check the extraction.** Compare the extracted question text, numbering and sections with the paper. If a row says **Needs context**, check any missing diagram, passage, answer options or marking criteria."))
+        st.markdown(t("**Review the labels.** Open **Edit questions and labels** to correct question text, classifications or rationales. The charts and PDF use the edited results."))
+        st.markdown(t("**Read the charts.** Every classified question or subquestion counts once. Use the marking scheme to check mark weightings against your syllabus."))
+        st.markdown(t("**Read the Bloom warning.** The app compares question counts against an illustrative bell-shaped reference once six questions have Bloom labels. The subject blueprint guides the final mix."))
+        st.caption(" · ".join(f"{t(level)} {t(f'{target:.0%}')}" for level, target in zip(BLOOM, BLOOM_TARGET)))
+        st.markdown(t("**Prepare the paper.** Use a shareable PDF or Word (.docx) file up to 10 MB. Choose PDF for diagrams and equations. The labelling request sends exam content to Google."))
