@@ -1,5 +1,24 @@
 """Complete messages for workbook instructions, reports and upload feedback."""
 MESSAGES = {
+"Questions by Bloom level": "བླུམ་གྱི་དབྱེ་རིམ་རེ་ནང་དྲི་བའི་གྱངས་ཁ།",
+"Questions by competency level": "ལྕོགས་གྲུབ་ཀྱི་རིམ་པ་རེ་ནང་དྲི་བའི་གྱངས་ཁ།",
+"Edit questions and labels": "དྲི་བ་དང་དབྱེ་རིམ་ཞུན་དག་འབད།",
+"At least six questions with a Bloom label are needed to compare the shape.": "ཁྱབ་ཚུལ་ག་བསྡུར་འབད་ནི་ལུ་བླུམ་གྱི་དབྱེ་རིམ་བཀོད་ཡོད་པའི་དྲི་བ་ཉུང་མཐའ་དྲུག་དགོ།",
+"The Bloom counts differ from the bell-shaped target for this check. Aim for more Apply and Analyze questions and fewer at either end when that fits your exam blueprint.": "བླུམ་གྱི་དབྱེ་རིམ་གྱི་གྱངས་ཁ་འདི་ བརྟག་ཞིབ་འདིའི་དྲིལ་བུའི་དབྱིབས་ཀྱི་དམིགས་ཚད་ལས་སོ་སོ་ཨིན་མས། ཆོས་རྒྱུགས་ཀྱི་འཆར་གཞི་དང་མཐུན་པ་ཅིན་ ལག་ལེན་དང་དབྱེ་དཔྱད་ཀྱི་དྲི་བ་མངམ་དང་ མཐའ་གཉིས་ལུ་ཉུངམ་བཀོད་གནང་།",
+
+"Examination paper": "ཆོས་རྒྱུགས་ཀྱི་དྲི་ཤོག",
+"Upload your school examination paper in its original order. For diagrams or equations, use PDF.": "སློབ་གྲྭའི་ཆོས་རྒྱུགས་དྲི་ཤོག་འདི་གོ་རིམ་མ་སོར་བར་སྐྱེལ་གནང་། རི་མོ་དང་མཉམ་རྩིས་ཡོད་པ་ཅིན་ PDF ལག་ལེན་འཐབ་གནང་།",
+"Check the questions against your paper, then review the labels before printing.": "དྲི་ཤོག་དང་དྲི་བ་ཚུ་ག་བསྡུར་འབད་ཞིནམ་ལས་ དཔར་མ་བཏབ་པའི་ཧེ་མ་དབྱེ་རིམ་ཚུ་ཞིབ་དཔྱད་འབད་གནང་།",
+"Submitting shares the exam paper with Google. Free-tier submissions may be used to improve Google products. Use a shareable paper without student data or confidential exam material.": "ཕུལ་བའི་སྐབས་དྲི་ཤོག་འདི་ Google ལུ་གཏངམ་ཨིན། རིན་མེད་ཐོག་ལས་ཕུལ་མི་ཚུ་ Google གི་ཞབས་ཏོག་ཡར་དྲག་གཏང་ནི་ལུ་ལག་ལེན་འཐབ་སྲིད། སློབ་ཕྲུག་གི་གནས་སྡུད་དང་གསང་བའི་དྲི་ཤོག་བཙུགས་ནི་མེད།",
+"Upload a PDF or Word paper up to 10 MB.": "༡༠ MB ཚུན་གྱི་ PDF ཡང་ན་ Word དྲི་ཤོག་སྐྱེལ་གནང་།",
+"Upload a readable PDF without a password.": "གསང་ཚིག་མེད་པའི་ PDF ལྷག་བཏུབ་མི་ཅིག་སྐྱེལ་གནང་།",
+"This Word paper contains visual content. Export it as PDF to preserve the questions.": "Word དྲི་ཤོག་ནང་རི་མོ་ཡོདཔ་ལས་ PDF སྦེ་བསྲུང་སྟེ་སྐྱེལ་གནང་།",
+"Open the document in Word and save it again as .docx or PDF.": "ཡིག་ཆ་འདི་ Word ནང་ཁ་ཕྱེ་སྟེ་ .docx ཡང་ན་ PDF སྦེ་བསྲུང་གནང་།",
+"No readable questions were found. Try a PDF of the paper.": "ལྷག་བཏུབ་པའི་དྲི་བ་མ་ཐོབ། དྲི་ཤོག་ PDF སྦེ་སྐྱེལ་གནང་།",
+"Gemini could not read the whole paper. Try uploading one section at a time.": "Gemini གིས་དྲི་ཤོག་ཧྲིལ་བུ་ལྷག་མ་ཚུགས། དབྱེ་ཚན་རེ་རེ་སྦེ་སྐྱེལ་གནང་།",
+"Short answer": "ལན་ཐུང་།", "Essay": "རྩོམ་ཡིག", "Other": "གཞན།",
+"Fill in the blanks": "ས་སྟོང་བསུབ་ནི།", "True or false": "བདེན་རྫུན།",
+
 "Explore what a question asks and how students answered it.": "དྲི་བ་གིས་ག་ཅི་དྲིཝ་ཨིན་ན་དང་ སློབ་ཕྲུག་ཚུ་གིས་ལན་ག་དེ་སྦེ་བཏབ་ཡོད་ག་བལྟ་གནང་།",
 "Check Bloom’s levels and competency, or use class responses to review difficulty, discrimination and distractors.": "བླུམ་གྱི་དབྱེ་རིམ་དང་ལྕོགས་གྲུབ་བརྟག་ཞིབ་འབད། སློབ་ཕྲུག་གི་ལན་ལུ་གཞི་བཞག་སྟེ་དཀའ་ཚད་ ཁྱད་འབྱེད་ཚད་དང་ལན་འཛོལ་གྱི་ནུས་ཚད་བལྟ་གནང་།",
 "See how a class performed across subjects.": "ཆོས་ཚན་སོ་སོ་ནང་སློབ་སྡེའི་གྲུབ་འབྲས་བལྟ་གནང་།",
