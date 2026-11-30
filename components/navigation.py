@@ -9,8 +9,51 @@ import json
 
 PAGES = {}   # filled by app.py: key -> st.Page
 
-MENU_KEYS = ["home", "about", "how", "guide", "rules", "stat_tests",
-             "data_format", "samples", "methodology", "contact", "feedback"]
+ITEM_TYPES = ("mcq", "true_false", "fill_blank", "matching", "written")
+DIFFICULTY_GUIDES = ("guide", "rules", "data_format", "samples", "methodology")
+MENU_SECTIONS = {
+    "home": ("Item analysis", ("question_labelling", "item_statistics", "statistics"), ("how",)),
+    "question_labelling": ("Question labelling", ("question_labelling", "question_guide"), ()),
+    "question_guide": ("Question labelling", ("question_labelling", "question_guide"), ()),
+    "item_statistics": ("Item analysis", ("item_statistics", *ITEM_TYPES), DIFFICULTY_GUIDES),
+    "statistics": ("Test Distribution", ("statistics",), ("stat_tests", "data_format")),
+    "stat_tests": ("Test Distribution", ("statistics",), ("stat_tests", "data_format")),
+}
+
+
+def menu_links(keys):
+    for key in keys:
+        page = PAGES[key]
+        st.page_link(page, label=page.title)
+
+
+def menu_footer():
+    st.divider()
+    menu_links(("feedback", "about", "contact"))
+
+
+def item_menu(page_key):
+    from components.workspace import workspace_links
+
+    workspace_links()
+    if page_key in ITEM_TYPES:
+        section = ("Item analysis", (page_key, "item_statistics"), DIFFICULTY_GUIDES)
+    elif page_key in DIFFICULTY_GUIDES:
+        section = MENU_SECTIONS["item_statistics"]
+    elif page_key == "how":
+        section = MENU_SECTIONS["home"]
+    else:
+        section = MENU_SECTIONS.get(page_key)
+    if section:
+        label, actions, guides = section
+        st.divider()
+        st.caption(t(label))
+        menu_links(actions)
+        if guides:
+            st.divider()
+            menu_links(guides)
+    menu_footer()
+
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 
@@ -31,7 +74,7 @@ def _select_language(code):
     st.session_state["lang"] = code
 
 
-def header(portal=False):
+def header(page_key):
     st.html(ASSETS / "theme.css")
     st.html(tibetan_font_style())
     st.html(ASSETS / "header.css")
@@ -53,17 +96,10 @@ def header(portal=False):
                               icon=":material/check:" if active else None,
                               on_click=_select_language, args=(code,))
             with st.popover(t("menu"), icon=":material/menu:"):
-                from components.workspace import workspace_links
-                workspace_links()
-                st.divider()
-                for key in ("question_labelling", "question_guide"):
-                    page = PAGES[key]
-                    st.page_link(page, label=page.title)
-                st.divider()
-                for k in MENU_KEYS:
-                    if k != "home" and k in PAGES:
-                        st.page_link(PAGES[k], label=t(k))
-        header_text(t("Assessment workspace") if portal else t("app_title"), t("subtitle"))
+                with st.container(key="workspace_menu", gap="xsmall"):
+                    item_menu(page_key)
+        header_text(t("Assessment workspace") if page_key == "portal" else t("app_title"), t("subtitle"))
+
 
 
 def header_text(title, subtitle):
