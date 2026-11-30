@@ -1,68 +1,111 @@
 from io import BytesIO
-from pathlib import Path
+import json
 from unittest.mock import patch
+from zipfile import ZipFile
 
 import pytest
-from openpyxl import load_workbook
 from pypdf import PdfReader
+from reportlab.pdfgen.canvas import Canvas
 from streamlit.testing.v1 import AppTest
 
 from report_extras import create_question_labels_pdf
-from utils.localized_templates import localized_bytes
-from utils.translations import t
-
-TEMPLATE = Path(__file__).resolve().parents[1] / "templates" / "question_labelling_template.xlsx"
+from utils.exam_paper import paper_parts
 
 
-@pytest.mark.parametrize("language", ["en", "dz"])
-def test_question_upload_batches_and_reviewed_pdf(language, tmp_path):
-    workbook = load_workbook(BytesIO(localized_bytes(TEMPLATE.read_bytes(), ".xlsx", language)))
-    stem = "འབྲུག་གི་དར་ཆའི་ཚོས་གཞི་ཚུ་བྲིས།" if language == "dz" else "Explain the difference using evidence."
-    for number in range(1, 13):
-        for column, value in enumerate((f"Q{number}", stem, "A. Copper\nB. Wood", "Use evidence."), 1):
-            workbook.active.cell(number + 3, column, value)
-    data = BytesIO()
-    workbook.save(data)
+def document(extension):
+    buf = BytesIO()
+    lines = ["Section A", "1. Bhutan's capital is ___.", "2. What is 5 + 2?", "Section B", "1. Explain how rainfall affects crops."]
+    if extension == "pdf":
+        canvas = Canvas(buf)
+        for i, line in enumerate(lines):
+            canvas.drawString(40, 740 - 20 * i, line)
+        canvas.save()
+    else:
+        with ZipFile(buf, "w") as archive:
+            body = "".join(f"<w:p><w:r><w:t>{line}</w:t></w:r></w:p>" for line in lines)
+            archive.writestr("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + body + "</w:body></w:document>")
+    return buf.getvalue()
 
+
+@pytest.mark.parametrize("extension,language", [("pdf", "en"), ("docx", "dz")])
+def test_exam_review_and_pdf(extension, language, tmp_path):
+    raw = document(extension)
     app = AppTest.from_string("from pages.question_labelling import render; render()")
     app.session_state["lang"] = language
     app.run()
-    app.file_uploader[0].set_value(("questions.xlsx", data.getvalue(), "application/octet-stream")).run()
-    assert not app.error
-    app.text_input[0].set_value("fake-key")
+    app.file_uploader[0].set_value((f"exam.{extension}", raw, "application/octet-stream")).run()
+    assert not app.error and not app.get("download_button")
+    app.text_input[0].set_value("test")
+    rows = [dict(section=section, kind=kind, identifier=identifier, question=stem,
+                 bloom="Understand", competency="Foundational", rationale="Interpret the prompt.")
+            for section, kind, identifier, stem in (
+                ("Section A", "Fill in the blanks", "1", "Bhutan's capital is ___."),
+                ("Section A", "Short answer", "2", "What is 5 + 2?"),
+                ("Section B", "Short answer", "1", "Explain how rainfall affects crops."))]
 
-    def classify(key, items, *, dzongkha):
-        assert key == "fake-key" and dzongkha == (language == "dz")
-        assert all(stem in item and "A. Copper\nB. Wood" in item and "Use evidence." in item for item in items)
-        return [{"bloom": "Analyze", "competency": "Transfer and reasoning",
-                 "rationale": "དཔང་པོ་ལུ་བརྟེན་ཏེ་རྒྱུ་མཚན་བཤད་དགོ།" if dzongkha else "The item requires comparing evidence."}
-                for _ in items]
+    def respond(request, timeout):
+        payload = json.loads(request.data)
+        assert payload["contents"][0]["parts"] == paper_parts(f"exam.{extension}", raw)
+        return BytesIO(json.dumps({"candidates": [{"finishReason": "STOP", "content": {
+            "parts": [{"text": json.dumps(rows)}]}}]}).encode())
 
-    def capture(questions, rows):
-        result = create_question_labels_pdf(questions, rows)
-        (tmp_path / "report.pdf").write_bytes(result)
-        return result
+    def capture(groups):
+        pdf = create_question_labels_pdf(groups)
+        (tmp_path / "report.pdf").write_bytes(pdf)
+        return pdf
 
-    with patch("pages.question_labelling.suggest_labels", side_effect=classify) as call, \
-         patch("pages.question_labelling.create_question_labels_pdf", side_effect=capture) as pdf:
+    with patch("analysis.question_labels.urlopen", side_effect=respond), patch(
+            "pages.question_labelling.create_question_labels_pdf", side_effect=capture) as report:
         app.button[0].click().run()
-        assert not app.exception
-        assert [len(batch.args[1]) for batch in call.call_args_list] == [10, 2]
-        assert [question.identifier for question in pdf.call_args.args[0]] == [f"Q{i}" for i in range(1, 13)]
-        edited_label = t("Evaluate", language)
-        app.session_state[f"question_label_editor_1_{language}"] = {
-            "edited_rows": {"0": {"bloom": edited_label}}, "added_rows": [], "deleted_rows": [],
-        }
+        assert not app.exception and not app.error
+        app.session_state["exam_editor_1_1"] = {"edited_rows": {"0": {"rationale": "Edited reason."}},
+                                                "added_rows": [], "deleted_rows": []}
         app.run()
-        assert not app.exception
-        assert pdf.call_args.args[1][0]["bloom"] == edited_label
-    report = PdfReader(tmp_path / "report.pdf")
-    assert len(report.pages) >= 1
+        groups = report.call_args.args[0]
+        assert [g.split(" · ")[0] for g, _ in groups] == ["Section A", "Section A", "Section B"]
+        assert groups[1][1][0]["rationale"] == "Edited reason."
+    reader = PdfReader(tmp_path / "report.pdf")
+    assert len(reader.pages) >= 1
     if language == "en":
-        assert "Evaluate" in "".join(page.extract_text() for page in report.pages)
+        text = "".join(p.extract_text() for p in reader.pages)
+        assert text.index("capital") < text.index("Edited reason.") < text.index("rainfall")
 
 
-def test_original_download_recognized_without_sheet_dimensions():
-    from utils.question_workbook import read_questions
-    with pytest.raises(ValueError, match="Enter at least one question"):
-        read_questions(TEMPLATE.read_bytes())
+@pytest.mark.parametrize("name", ["paper.pdf", "paper.docx", "paper.xlsx"])
+def test_invalid_paper(name):
+    with pytest.raises(ValueError):
+        paper_parts(name, b"invalid")
+
+
+def test_word_figure_keeps_its_position():
+    source = BytesIO(document("docx"))
+    updated = BytesIO()
+    with ZipFile(source) as original, ZipFile(updated, "w") as out:
+        xml = original.read("word/document.xml").replace(b"</w:p>", b'''<w:drawing><a:blip xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="rId1"/></w:drawing></w:p>''', 1)
+        out.writestr("word/document.xml", xml)
+        out.writestr("word/_rels/document.xml.rels", '<Relationships><Relationship Id="rId1" Target="media/pic.png"/></Relationships>')
+        out.writestr("word/media/pic.png", b"image bytes")
+    text, caption, image = paper_parts("exam.docx", updated.getvalue())
+    assert text["text"].index("[Figure rId1]") < text["text"].index("capital")
+    assert caption["text"] == "Figure rId1" and image["inlineData"]["mimeType"] == "image/png"
+
+
+def test_blueprint_check_counts_reviewed_labels_and_excludes_unclassified():
+    from analysis.question_labels import BLOOM, COMPETENCY, REVIEW
+    from analysis.question_mix import question_mix, WARNING, SMALL
+
+    rows = [{"identifier": str(i), "question": "Sample question", "rationale": "Sample reason",
+             "bloom": level, "competency": COMPETENCY[0]}
+            for level, count in zip(BLOOM, (1, 3, 6, 6, 3, 1)) for i in range(count)]
+    rows.append(dict(rows[0], bloom=REVIEW, competency=REVIEW))
+    groups = [("Section A", rows)]
+    counts, note = question_mix(groups)
+    assert not note
+    assert [n for _, n in counts[0][1]] == [1, 3, 6, 6, 3, 1, 1]
+    assert [n for _, n in counts[1][1]] == [20, 0, 0, 1]
+    for row in rows[:-1]:
+        row["bloom"] = BLOOM[-1]
+    assert question_mix(groups)[1] == WARNING
+    assert question_mix([("A", rows[:5])])[1] == SMALL
+    report = PdfReader(BytesIO(create_question_labels_pdf(groups)))
+    assert "bell-shaped target" in report.pages[0].extract_text()
