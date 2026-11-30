@@ -8,6 +8,7 @@ from pypdf import PdfReader
 from reportlab.pdfgen.canvas import Canvas
 from streamlit.testing.v1 import AppTest
 
+from analysis.question_labels import COMPETENCY
 from report_extras import create_question_labels_pdf
 from utils.exam_paper import paper_parts
 
@@ -37,7 +38,7 @@ def test_exam_review_and_pdf(extension, language, tmp_path):
     assert not app.error and not app.get("download_button")
     app.text_input[0].set_value("test")
     rows = [dict(section=section, kind=kind, identifier=identifier, question=stem,
-                 bloom="Understand", competency="Foundational", rationale="Interpret the prompt.")
+                 bloom="Understand", competency=COMPETENCY[0], rationale="Interpret the prompt.")
             for section, kind, identifier, stem in (
                 ("Section A", "Fill in the blanks", "1", "Bhutan's capital is ___."),
                 ("Section A", "Short answer", "2", "What is 5 + 2?"),
@@ -45,6 +46,7 @@ def test_exam_review_and_pdf(extension, language, tmp_path):
 
     def respond(request, timeout):
         payload = json.loads(request.data)
+        assert payload["generationConfig"]["responseJsonSchema"]["items"]["properties"]["competency"]["enum"][:3] == list(COMPETENCY)
         assert payload["contents"][0]["parts"] == paper_parts(f"exam.{extension}", raw)
         return BytesIO(json.dumps({"candidates": [{"finishReason": "STOP", "content": {
             "parts": [{"text": json.dumps(rows)}]}}]}).encode())
@@ -68,6 +70,7 @@ def test_exam_review_and_pdf(extension, language, tmp_path):
     assert len(reader.pages) >= 1
     if language == "en":
         text = "".join(p.extract_text() for p in reader.pages)
+        assert "Questions by assessment objective" in text and "AO1" in text
         assert text.index("capital") < text.index("Edited reason.") < text.index("rainfall")
 
 

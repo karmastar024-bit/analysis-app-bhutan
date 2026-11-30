@@ -64,3 +64,26 @@ def test_home_controls_return_to_assessment_workspace():
     assert any(h.value == 'Choose an analysis' for h in app.header)
     assert app.button(key='open_workspace_home')
     assert app.button(key='open_workspace_results')
+
+
+def test_question_guide_is_reachable_in_both_languages():
+    from components.navigation import PAGES
+    from pages.guides import QUESTION_GUIDE
+    from utils.translations import t
+
+    app = AppTest.from_file("app.py", default_timeout=45).run()
+    guide_page = PAGES["question_guide"]
+    assert any(link.proto.page_script_hash == guide_page._script_hash
+               for link in app.get("page_link"))
+    app._page_hash = guide_page._script_hash
+    app.run()
+    assert not app.exception
+    assert [tab.label for tab in app.tabs] == [
+        "Bloom’s taxonomy", "Assessment objectives", "Review and interpret results",
+    ]
+    assert any(link.proto.page_script_hash == PAGES["question_labelling"]._script_hash
+               for link in app.get("page_link"))
+    app.button(key="language_dz").click().run()
+    assert not app.exception
+    assert app.header[0].value == t(QUESTION_GUIDE, "dz")
+    assert app.tabs[0].label == t("Bloom’s taxonomy", "dz")
