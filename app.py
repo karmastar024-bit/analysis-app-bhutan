@@ -44,7 +44,8 @@ pages = {
 navigation.PAGES.update(pages)
 current = st.navigation(list(pages.values()), position="hidden")
 if current.url_path != "result-analysis":
-    navigation.header(portal=current.url_path == "")
+    page_key = next(key for key, page in pages.items() if page.url_path == current.url_path)
+    navigation.header(page_key)
 current.run()
 if current.url_path != "result-analysis":
     footer()
