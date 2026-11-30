@@ -10,3 +10,5 @@ fonttools[woff]>=4.50,<5
 matplotlib>=3.9,<4
 pytest
 plotly>=5.22,<7
+pypdf>=5,<7
+defusedxml>=0.7,<1

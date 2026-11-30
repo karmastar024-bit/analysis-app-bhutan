@@ -10,6 +10,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 from pathlib import Path
 from threading import RLock
+from analysis.question_mix import question_mix, WARNING
 from utils.translations import translate, current_lang
 from utils.dzongkha import decision_reason
 from utils.locale import cardinal, DIGITS
@@ -265,10 +266,10 @@ def _table(data, col_widths, header=True, align_center_from=0):
     return table
 
 
-def _distribution_chart(dist, width, height=170, xlabel="Score (number of correct answers)"):
+def _distribution_chart(dist, width, height=170, xlabel="Score (number of correct answers)", ylabel="Students"):
 
     if current_lang() == "dz":
-        return _dz_distribution_chart(dist, width, height, xlabel)
+        return _dz_distribution_chart(dist, width, height, xlabel, ylabel)
     drawing = Drawing(width, height)
 
     labels = [label for label, _ in dist["bins"]]
@@ -311,7 +312,7 @@ def _distribution_chart(dist, width, height=170, xlabel="Score (number of correc
     return drawing
 
 
-def _dz_distribution_chart(dist, width, height, xlabel):
+def _dz_distribution_chart(dist, width, height, xlabel, ylabel):
     from matplotlib.figure import Figure
     from matplotlib.backends.backend_agg import FigureCanvasAgg
     from matplotlib.font_manager import FontProperties
@@ -326,7 +327,7 @@ def _dz_distribution_chart(dist, width, height, xlabel):
         ax.bar(range(len(labels)), counts, color="#3B6EA8", width=.8)
         ax.set_xticks(range(len(labels)), [translate(str(label)) for label in labels])
         ax.set_xlabel(translate(xlabel), fontproperties=FontProperties(fname=font, size=9), labelpad=8)
-        ax.set_ylabel(translate("Students"), fontproperties=FontProperties(fname=font, size=9), labelpad=8)
+        ax.set_ylabel(translate(ylabel), fontproperties=FontProperties(fname=font, size=9), labelpad=8)
         from matplotlib.ticker import MaxNLocator, FuncFormatter
         ax.yaxis.set_major_locator(MaxNLocator(integer=True))
         ax.yaxis.set_major_formatter(FuncFormatter(lambda x, _: translate(f"{x:g}")))
@@ -458,37 +459,45 @@ def create_distribution_pdf(result, bins):
     return buffer.getvalue()
 
 
-def create_question_labels_pdf(questions, rows):
+def create_question_labels_pdf(groups):
     """Print the teacher's current labels using the shared item report styles."""
     buffer = BytesIO()
     title = translate("Bloom’s Taxonomy and Competency Check")
     doc = SimpleDocTemplate(buffer, pagesize=landscape(A4), title=title,
                             leftMargin=15 * mm, rightMargin=15 * mm,
                             topMargin=15 * mm, bottomMargin=15 * mm)
-    has_tibetan = any(
-        "\u0f00" <= character <= "\u0fff"
-        for question, row in zip(questions, rows)
-        for character in question.identifier + question.text + row["rationale"]
-    )
+    has_tibetan = any("\u0f00" <= ch <= "\u0fff" for title_text, rows in groups
+                      for text in [title_text, *(v for row in rows for v in row.values())] for ch in text)
     styles = _styles(tibetan=has_tibetan)
     heading = ParagraphStyle("QuestionLabelsHeader", parent=styles["body"], textColor=colors.white)
     headers = ("Question ID", "Question text", "Bloom level", "Competency level", "Rationale")
-    data = [[_paragraph(escape(label), heading) for label in headers]]
-    for question, row in zip(questions, rows):
-        cells = (question.identifier, question.text, row["bloom"], row["competency"], row["rationale"])
-        data.append([
-            Paragraph(escape(str(value)).replace("\n", "<br/>"), styles["body"])
-            for value in cells
-        ])
-    available_width = doc.width - 12
-    table = _table(data, [available_width * share for share in (.09, .34, .12, .17, .28)])
-    table.splitInRow = 48
     story = [
         _paragraph(escape(title), styles["title"]),
         _paragraph(f"{translate('Class assessment report')} · {report_date()}", styles["subtitle"]),
         _paragraph(translate("These labels describe question demand. Use your subject blueprint to confirm the classification."), styles["note"]),
         Spacer(1, 10),
-        table,
     ]
+    distributions, note = question_mix(groups)
+    for label, bins in distributions:
+        story.append(_paragraph(escape(translate(label)), styles["h2"]))
+        labelled_bins = [(f"{level} ({translate(str(count))})", count) for level, count in bins]
+        story.append(_distribution_chart({"bins": labelled_bins}, doc.width - 12, height=135,
+                                         xlabel="", ylabel="Questions"))
+    if note:
+        style = styles["body"]
+        if note == WARNING:
+            style = ParagraphStyle("BlueprintWarning", parent=style, backColor=colors.HexColor("#fff1d4"),
+                                   textColor=colors.HexColor("#654415"), borderPadding=6, spaceBefore=8)
+        story.append(_paragraph(escape(translate(note)), style))
+    story.append(PageBreak())
+    for group_title, rows in groups:
+        story.append(Paragraph(escape(group_title), styles["h2"]))
+        data = [[_paragraph(escape(label), heading) for label in headers]]
+        for row in rows:
+            data.append([Paragraph(escape(str(row[key])).replace("\n", "<br/>"), styles["body"])
+                         for key in ("identifier", "question", "bloom", "competency", "rationale")])
+        table = _table(data, [(doc.width - 12) * share for share in (.09, .34, .12, .17, .28)])
+        table.splitInRow = 48
+        story.extend([table, Spacer(1, 10)])
     doc.build(story)
     return buffer.getvalue()
