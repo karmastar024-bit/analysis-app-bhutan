@@ -99,6 +99,19 @@ def score_bars(bins, score_label):
     return glass_chart(chart)
 
 
+def question_counts(bins, level):
+    frame = pd.DataFrame(bins, columns=["level", "count"])
+    frame["display"] = frame["count"].map(lambda n: translate(str(n)))
+    base = alt.Chart(frame).encode(
+        y=alt.Y("level:N", sort=None, title=None, axis=alt.Axis(labelLimit=180)),
+        x=alt.X("count:Q", title=t("Questions"), axis=alt.Axis(tickMinStep=1),
+                scale=alt.Scale(domain=[0, max(n for _, n in bins) + 1])),
+        tooltip=[alt.Tooltip("level:N", title=t(level)), alt.Tooltip("display:N", title=t("Questions"))])
+    bars = base.mark_bar(color="#89d8cb", cornerRadiusEnd=4)
+    labels = base.mark_text(align="left", dx=4, color="#fff3da", font="IA Tibetan, sans-serif").encode(text="display:N")
+    return glass_chart(bars + labels)
+
+
 def boxplot(values):
     scores = np.asarray(values, dtype=float)
     q1, median, q3 = np.quantile(scores, [.25, .5, .75])
