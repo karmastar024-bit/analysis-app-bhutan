@@ -56,6 +56,10 @@ def header(portal=False):
                 from components.workspace import workspace_links
                 workspace_links()
                 st.divider()
+                for key in ("question_labelling", "question_guide"):
+                    page = PAGES[key]
+                    st.page_link(page, label=page.title)
+                st.divider()
                 for k in MENU_KEYS:
                     if k != "home" and k in PAGES:
                         st.page_link(PAGES[k], label=t(k))

@@ -29,6 +29,7 @@ pages = {
     "statistics": P(score_statistics.render, title=t("Test Distribution"), icon="📊", url_path="test-distribution"),
     "item_statistics": P(home.render_statistics, title=t(home.STATISTICS_BRANCH), url_path="item-statistics"),
     "question_labelling": P(question_labelling.render, title=t(home.BLOOM_BRANCH), url_path="question-labelling"),
+    "question_guide": P(guides.question_guide, title=t(guides.QUESTION_GUIDE), url_path="question-labelling-guide"),
     "about": P(guides.about, title=t("about"), url_path="about"),
     "how": P(guides.how_it_works, title=t("how"), url_path="how-it-works"),
     "guide": P(guides.item_guide, title=t("guide"), url_path="item-analysis-guide"),
