@@ -19,7 +19,8 @@ def test_workspace_switch_and_shared_language():
     app._page_hash = PAGES['home']._script_hash
     app.run()
     assert not app.exception
-    assert any('Choose a test item' in h.value for h in app.header)
+    assert app.button(key='open_item_statistics')
+    assert app.button(key='open_question_labelling')
     app.button(key='language_dz').click().run()
     app._page_hash = PAGES['results']._script_hash
     app.run()
