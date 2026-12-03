@@ -17,7 +17,7 @@ Both tools provide Excel templates, fictional samples, charts and PDF reports. T
 
 ## Item analysis
 
-The Class XI mathematics sample links both workflows. Download the English practice paper in Pre-test Analysis, then use the matching completed workbook on each Post-Test Analysis page. The five sections share 32 fictional Bhutanese students and their overall scores out of 32. Test Distribution uses those same totals.
+Pre-test Analysis offers a Grade 7 Maths sample paper in English mode and a Grade 9 Dzongkha I sample paper in Dzongkha mode. Each Post-Test Analysis page offers a completed Class XI mathematics workbook. The five sections share 32 fictional Bhutanese students and their overall scores out of 32. Test Distribution uses those same totals.
 
 ### Features
 
