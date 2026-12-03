@@ -1,0 +1,33 @@
+/* Both workspaces place native form controls on dark glass, even in light mode. */
+[data-testid="stWidgetLabel"] p,
+[data-testid="stWidgetLabel"] {
+    color: #f2f6f8;
+}
+
+[data-testid="stFileUploaderDropzone"] {
+    background: linear-gradient(110deg, #304858, #203645);
+    color: #f2f6f8;
+    border-color: #708b9b;
+}
+
+[data-testid="stFileUploaderDropzoneInstructions"],
+[data-testid="stFileUploaderDropzoneInstructions"] :is(span, small, p) {
+    color: #e1eaf0;
+}
+
+[data-testid="stFileUploaderDropzone"] button {
+    background: #243c49 !important;
+    border: 1px solid #91b8b6;
+    color: #f5faf9 !important;
+}
+[data-testid="stFileUploaderDropzone"] button :is(span, p, svg) {
+    color: inherit;
+}
+[data-testid="stFileUploaderDropzone"] button:hover:enabled {
+    background: #32525e !important;
+    border-color: #a3e1d2;
+}
+[data-testid="stFileUploaderDropzone"] button:focus-visible {
+    outline: 3px solid #f0cf94;
+    outline-offset: 2px;
+}
