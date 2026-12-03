@@ -143,3 +143,15 @@ def test_results_use_section_marks(page, kind, key, first, second, expected):
     assert result["bins"] == [(f"{v:g}", 1) for v in sorted(expected)]
     assert result["totals"] == [56, 82]
     assert result["df"].iloc[0]["Discrimination (D)"] == (0.38 if kind == "written" else -1)
+
+
+@pytest.mark.parametrize("page,filename", KINDS)
+def test_sample_class_without_upload(page, filename):
+    filename = filename.replace("sample_", "class_xi_").replace(".csv", ".xlsx")
+    app = AppTest.from_string(f"from pages.{page} import render; render()", default_timeout=60).run()
+    app.toggle(key=f"demo_{filename}").set_value(True).run()
+    next(button for button in app.button if button.key.startswith("run_")).click().run()
+    assert not app.exception and not app.error
+    assert app.metric and any(button.proto.url for button in app.get("download_button"))
+    app.toggle(key=f"demo_{filename}").set_value(False).run()
+    assert not app.metric
