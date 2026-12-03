@@ -194,3 +194,16 @@
     :is(.st-key-workspace_home, .st-key-workspace_results) {min-height:unset; padding:1rem !important;}
     :is(.st-key-workspace_home, .st-key-workspace_results) [data-testid="stCaptionContainer"] {min-height:unset;}
 }
+
+/* Labels and review instructions sit on dark glass in either Streamlit theme. */
+.stApp .st-key-pretest_review :is(h4, label, summary, [data-testid="stCaptionContainer"]),
+.stApp .st-key-pretest_review :is(label, summary, [data-testid="stCaptionContainer"]) p,
+.stApp .st-key-pretest_review [data-testid="stExpander"] [data-testid="stMarkdownContainer"] {
+    color: #f4f7fa;
+}
+.stApp .st-key-pretest_review [data-testid="stForm"] a {color: #b7efe6;}
+.stApp .st-key-pretest_review :is([data-testid="stAlert"], [data-testid="stAlertContainer"]) {
+    color: #f4f7fa;
+    background: #20384a;
+}
+.stApp .st-key-pretest_review [data-testid="stAlert"] p {color: #f4f7fa;}
