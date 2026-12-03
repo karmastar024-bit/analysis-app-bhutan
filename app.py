@@ -14,6 +14,8 @@ from components.footer import footer
 from pages import (home, true_false, fill_blank, matching, written_response,
                    score_statistics, guides, question_labelling)
 
+form_styles = (Path(__file__).resolve().parent / "assets/form_controls.css").read_text()
+st.markdown(f"<style>{form_styles}</style>", unsafe_allow_html=True)
 workspace.preserve_result_choices()
 
 P = st.Page
