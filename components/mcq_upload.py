@@ -4,6 +4,7 @@ import hashlib
 from pathlib import Path
 
 import streamlit as st
+from components.sample_upload import sample_download, sample_or_upload
 
 from utils.mcq_workbook import analyze_mcq_workbook
 from utils.translations import t, current_lang
@@ -28,8 +29,10 @@ def render_upload(sanitize):
                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                        key="mcq_combined_template", width="stretch")
 
+    sample_download("class_xi_mcq.xlsx", c2)
     uploaded = st.file_uploader(t("Upload .xlsx"), label_visibility="collapsed", type=["xlsx"], key="mcq_combined_upload",
                                 help=t("One completed MCQ workbook, up to 10 MB."))
+    uploaded = sample_or_upload(uploaded, "class_xi_mcq.xlsx")
     sig = hashlib.sha256(uploaded.getvalue()).hexdigest() if uploaded else None
     if st.session_state.get("mcq_workbook_signature") != sig:
         st.session_state.pop("analysis_results", None)
