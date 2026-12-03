@@ -16,6 +16,11 @@ from utils.translations import current_lang, t
 
 
 def render():
+    with st.container(key="pretest_review"):
+        _render_check()
+
+
+def _render_check():
     st.header(t(BLOOM_BRANCH))
     st.caption(t("Review what each question asks students to do. Use the full stem and any answer options or marking criteria."))
     with st.expander(t("Assessment objectives")):
@@ -43,6 +48,8 @@ def render():
         st.markdown(f"[{t('Get a Gemini API key')}](https://aistudio.google.com/api-keys)")
         st.caption(t("Use a Gemini project on the free tier with billing disabled."))
         st.info(t("Submitting shares the exam paper with Google. Free-tier submissions may be used to improve Google products. Use a shareable paper without student data or confidential exam material."))
+        examples = st.session_state.get("teacher_label_examples", [])
+        share_examples = examples and st.checkbox(t("Include confirmed examples from this session in this Gemini request"))
         submitted = st.form_submit_button(t("Suggest labels with Gemini"), type="primary")
 
     if submitted:
@@ -51,7 +58,8 @@ def render():
         else:
             try:
                 with st.spinner(t("Labelling questions…")):
-                    rows = suggest_labels(api_key, paper, dzongkha=current_lang() == "dz")
+                    rows = suggest_labels(api_key, paper, dzongkha=current_lang() == "dz",
+                                          examples=examples if share_examples else ())
             except LabellingError as error:
                 st.error(t(str(error)))
             else:
@@ -88,6 +96,23 @@ def render():
         table = edited.rename(columns=headings).to_html(index=False, border=0, escape=True)
         table_slot.html(f'<div class="ia-result-table" role="region" aria-label="{escape(title)}" tabindex="0">{table}</div>')
         reviewed.append((title, edited.to_dict("records")))
+    revision = st.session_state["question_label_revision"]
+    current_review = (revision, reviewed)
+    if st.session_state.get("confirmed_label_review") != current_review:
+        st.caption(t("Review each question and edit any labels or reasons before confirming the report."))
+        if not st.button(t("Confirm reviewed questions"), key="confirm_questions", type="primary"):
+            return
+        st.session_state["confirmed_label_review"] = current_review
+        levels = {t(level): level for level in (*BLOOM, *COMPETENCY, REVIEW)}
+        examples = []
+        for original, row in zip(rows, (r for _, group in reviewed for r in group)):
+            example = {"question": row["question"][:1000], "bloom": levels[row["bloom"]],
+                       "competency": levels[row["competency"]], "rationale": row["rationale"][:400]}
+            changed = any(example[k] != original[k] for k in ("bloom", "competency", "rationale"))
+            examples.append((changed, example))
+        examples.sort(key=lambda pair: not pair[0])
+        st.session_state["teacher_label_examples"] = [example for _, example in examples[:12]]
+    st.success(t("Teacher review confirmed"))
     distributions, note = question_mix(reviewed)
     for (title, bins), level in zip(distributions, ("Bloom level", "Assessment objective")):
         st.subheader(t(title))
