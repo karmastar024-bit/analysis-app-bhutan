@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import streamlit as st
+from components.sample_upload import sample_download
 from analysis import statistical_tests as T
 from components import charts, explanations as ex
 from utils.data_validation import overall_scores
@@ -68,6 +69,7 @@ def render():
         right.download_button(t("Download Excel template"), download_bytes(template), template.name,
                               "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                               width="stretch")
+    sample_download("class_xi_score_statistics.xlsx", right)
     vals = score_input()
     if vals is None:
         st.info(t("dist_empty", fallback="Upload your class scores to see the distribution and descriptive statistics."))

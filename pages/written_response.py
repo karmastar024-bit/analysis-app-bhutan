@@ -6,7 +6,7 @@ from components.item_results import section_results, show_section
 import streamlit as st
 from analysis.written_analysis import analyze_written
 from utils.data_validation import validate
-from components.sample_upload import sample_or_upload
+from components.sample_upload import sample_download, sample_or_upload
 from utils.file_handlers import read_upload
 
 SAMPLE = Path(__file__).resolve().parent.parent / "templates" / "written_template.xlsx"
@@ -26,8 +26,9 @@ def render():
                "The overall score determines the upper and lower groups."))
     if SAMPLE.exists():
         c2.download_button(t("Download Excel template"), download_bytes(SAMPLE), SAMPLE.name, width="stretch")
+    sample_download("class_xi_written.xlsx", c2)
     up = st.file_uploader(t("Upload .csv or .xlsx"), label_visibility="collapsed", type=["csv", "xlsx"], key="up_written")
-    up = sample_or_upload(up, "sample_written.csv")
+    up = sample_or_upload(up, "class_xi_written.xlsx")
     if up is None:
         return
     try:

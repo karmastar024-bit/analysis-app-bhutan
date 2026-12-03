@@ -8,6 +8,7 @@ import streamlit as st
 
 from analysis.question_labels import AO_NOTE, BLOOM, COMPETENCY, COMPETENCY_DESCRIPTIONS, REVIEW, LabellingError, suggest_labels
 from analysis.question_mix import question_mix, WARNING
+from components.sample_upload import sample_download
 from components.charts import question_counts
 from pages.home import BLOOM_BRANCH
 from report_extras import create_question_labels_pdf
@@ -33,6 +34,7 @@ def _render_check():
     uploaded = st.file_uploader(t("Examination paper"), type=["pdf", "docx"],
                                 max_upload_size=10, key="question_labelling_upload")
     if uploaded is None:
+        sample_download("class_xi_statistics.pdf")
         return
 
     raw = uploaded.getvalue()
