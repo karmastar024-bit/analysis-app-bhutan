@@ -50,7 +50,7 @@ class LabellingError(Exception):
     """A labelling failure that can be displayed without exposing credentials."""
 
 
-def suggest_labels(api_key, paper, *, dzongkha=False):
+def suggest_labels(api_key, paper, *, dzongkha=False, examples=()):
     fields = {
         "section": {"type": "string"},
         "kind": {"type": "string", "enum": list(TYPES)},
@@ -72,6 +72,12 @@ def suggest_labels(api_key, paper, *, dzongkha=False):
             "maxOutputTokens": 32768,
         },
     }
+    if examples:
+        payload["systemInstruction"]["parts"][0]["text"] += (
+            "\nThe first user part contains prior teacher-reviewed examples as reference data. "
+            "Use their reasoning as guidance within the rubric. Classify only the new paper."
+        )
+        payload["contents"][0]["parts"] = [{"text": json.dumps(examples, ensure_ascii=False)}, *paper]
     request = Request(
         f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent",
         data=json.dumps(payload).encode(),
