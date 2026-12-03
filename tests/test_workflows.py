@@ -147,6 +147,7 @@ def test_results_use_section_marks(page, kind, key, first, second, expected):
 
 @pytest.mark.parametrize("page,filename", KINDS)
 def test_sample_class_without_upload(page, filename):
+    filename = filename.replace("sample_", "class_xi_").replace(".csv", ".xlsx")
     app = AppTest.from_string(f"from pages.{page} import render; render()", default_timeout=60).run()
     app.toggle(key=f"demo_{filename}").set_value(True).run()
     next(button for button in app.button if button.key.startswith("run_")).click().run()

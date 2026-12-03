@@ -62,7 +62,9 @@ def test_exam_review_and_pdf(extension, language, tmp_path):
         assert not app.exception and not app.error
         app.session_state["exam_editor_1_1"] = {"edited_rows": {"0": {"rationale": "Edited reason."}},
                                                 "added_rows": [], "deleted_rows": []}
-        app.run()
+        assert not report.called and not app.get("download_button")
+        app.button(key="confirm_questions").click().run(timeout=45)
+        assert app.session_state["teacher_label_examples"][0]["rationale"] == "Edited reason."
         groups = report.call_args.args[0]
         assert [g.split(" · ")[0] for g, _ in groups] == ["Section A", "Section A", "Section B"]
         assert groups[1][1][0]["rationale"] == "Edited reason."
