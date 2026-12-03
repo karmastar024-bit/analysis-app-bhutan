@@ -70,7 +70,7 @@ MESSAGES = {
 "Confirm reviewed questions": "བསྐྱར་ཞིབ་འབད་མི་དྲི་བ་ཚུ་ངེས་གཏན་འབད།",
 "Teacher review confirmed": "སློབ་དཔོན་གྱིས་བསྐྱར་ཞིབ་ངེས་གཏན་འབད་ཡི།",
 "Review each question and edit any labels or reasons before confirming the report.": "སྙན་ཞུ་ངེས་གཏན་མ་འབད་བའི་ཧེ་མ་ དྲི་བ་རེ་རེ་བཞིན་བསྐྱར་ཞིབ་འབད་དེ་ རིམ་པ་དང་རྒྱུ་མཚན་ཚུ་ཞུན་དག་འབད་གནང་།",
-"Download Class XI sample paper": "སློབ་རིམ་༡༡ པའི་དཔེ་ཚད་དྲི་ཤོག་ཕབ་ལེན་འབད།",
+"Download Grade 9 Dzongkha I sample paper": "སློབ་རིམ་༩ པའི་རྫོང་ཁ་དང་པའི་དཔེ་ཚད་དྲི་ཤོག་ཕབ་ལེན་འབད།",
 "Download Class XI sample workbook": "སློབ་རིམ་༡༡ པའི་དཔེ་ཚད་ལཱ་དེབ་ཕབ་ལེན་འབད།",
 "Pre-test Analysis": "བརྒྱུད་བརྟག་གི་ཧེ་མའི་དཔྱད་ཞིབ།",
 "Post-Test Analysis": "བརྒྱུད་བརྟག་གི་ཤུལ་མའི་དཔྱད་ཞིབ།",
