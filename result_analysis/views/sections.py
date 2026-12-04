@@ -251,10 +251,9 @@ def render(metadata: dict) -> None:
     revision = st.session_state["section_revision"]
     slot = f"section_{schema}_{revision}_{len(records)}"
     name_key = slot + "_name"
-    if name_key in st.session_state:
-        st.session_state[name_key] = display_section(st.session_state[name_key], language())
+    st.session_state[name_key] = display_section(st.session_state.get(name_key, label), language())
     name = st.text_input(
-        t("Section name"), value=display_section(label, language()), key=name_key, disabled=bool(edit)
+        t("Section name"), key=name_key, disabled=bool(edit)
     ).strip()
     name = canonical_section(name)
     if not name or len(name) > 30:
