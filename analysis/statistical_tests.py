@@ -59,7 +59,7 @@ def _p(t, df, alt, dist="t"):
 def one_sample_t(x, mu0, alpha=0.05, alt="two-sided"):
     x = _clean(x); n = len(x)
     if n < 2: raise ValueError("At least 2 scores are needed.")
-    if np.std(x, ddof=1) == 0: raise ValueError("All scores are identical; the test cannot be computed.")
+    if np.all(x == x[0]) or np.std(x, ddof=1) == 0: raise ValueError("All scores are identical; the test cannot be computed.")
     m, s = x.mean(), x.std(ddof=1); se = s / np.sqrt(n); df = n - 1
     t = (m - mu0) / se; p = _p(t, df, alt)
     ci = _ci_t(m, se, df, alpha)
