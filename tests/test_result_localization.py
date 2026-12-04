@@ -157,3 +157,48 @@ def test_composed_diagnoses_are_fully_translated():
     for _, row in diagnosis(data.frame, percentages(data.frame, data.maxima)).iterrows():
         text = f"{row.Subject}: {row['Diagnosis']}. {row['Reasons and recommendations']}"
         assert not re.search('[A-Za-z]', translate(text, 'dz')), translate(text, 'dz')
+
+
+def test_dzongkha_section_charts_preserve_scores_and_hover_data(monkeypatch):
+    import numpy as np
+    from result_analysis.core import charts
+
+    monkeypatch.setattr(charts, "language", lambda: "dz")
+    monkeypatch.setattr(charts, "t", lambda value: translate(value, "dz"))
+    data = pd.DataFrame({"Section": ["A", "A", "B", "B"],
+                         "Subject": ["English", "Maths"] * 2,
+                         "Mean": [60.5, 72.0, 84.0, 96.0], "n": [12, 13, 14, 15]})
+    bars = charts.interactive(charts.Chart("Mean", "bar", data, "Subject", "Mean", "Section"))
+    assert len(bars.data) == 2
+    for trace, (_, group) in zip(bars.data, data.groupby("Section")):
+        np.testing.assert_array_equal(trace.y, group["Mean"])
+        assert list(trace.customdata[:, 0]) == [
+            charts.digits(f"{n:.2f}") for n in group["n"]
+        ]
+        assert list(trace.text) == [charts.digits(f"{n:.2f}") for n in group["Mean"]]
+        assert "%{customdata[" in trace.hovertemplate
+    matrix = data.pivot(index="Section", columns="Subject", values="Mean")
+    heat = charts.interactive(charts.Chart("Mean", "heatmap", matrix, y="Mean")).data[0]
+    np.testing.assert_array_equal(heat.z, matrix.values)
+    assert heat.customdata.shape == (2, 2, 2)
+    assert heat.text[0][0] == "༦༠.༥༠"
+
+
+def test_completed_section_comparison_switches_to_dzongkha():
+    from streamlit.testing.v1 import AppTest
+    from components.navigation import PAGES
+
+    app = AppTest.from_file("app.py", default_timeout=60).run()
+    app.button(key="open_workspace_results").click().run()
+    app._page_hash = PAGES["results"]._script_hash
+    app.button(key="menu_Section Comparison").click().run()
+    subjects = STAGES["Key Stage 1"]["core"]
+    app.session_state["section_records"] = {
+        section: read_marks(template(tuple(subjects), True, section), subjects, section)
+        for section in ("A", "B")
+    }
+    app.session_state["section_finished"] = True
+    app.button(key="language_dz").click().run()
+    assert app.session_state["lang"] == "dz"
+    assert not app.exception
+    assert len(app.get("plotly_chart")) >= 8

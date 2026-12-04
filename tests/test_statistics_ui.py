@@ -60,8 +60,9 @@ def test_upload_is_shown_without_manual_entry():
     assert len(at.get("file_uploader")) == 1
 
 
-def test_identical_scores_friendly_error():
-    at = _go(scores="5 5 5 5")
+@pytest.mark.parametrize("scores", ["5 5 5 5", "0.1 0.1 0.1"])
+def test_identical_scores_friendly_error(scores):
+    at = _go(scores=scores)
     assert not at.exception
     assert "identical" in " ".join(e.value for e in at.error)
 
@@ -85,6 +86,10 @@ def test_template_round_trip_and_score_column(monkeypatch):
     assert page.score_input() == [52,68,74,81,65,90,77,61]
 
     for contents in (
+        b"Name,Total Scores\nStudent A,12\n",
+        b"Student ID,Name,Total Scores\n ,Student A,12\n",
+        b"Student ID,Name,Total Scores\nA1,Student A,12\n a1 ,Student B,20\n",
+        b"Student ID,Name,Total Scores\n001,Student A,-1\n",
         b"Student ID,Total Scores\n001,70\n",
         b"Student ID,Name,Q1\n001,Student A,70\n",
         b"Student ID,Name,Total Scores\n001,,70\n",
