@@ -48,12 +48,23 @@ def overall_scores(students):
             raise ValueError(f"Include one {label} column with an entry for each student.")
         return students[columns[0]]
 
+    ids = required_column(ID_COL_NAMES, "Student ID").fillna("").astype(str).str.strip()
+    missing = ids.eq("").sum()
+    if missing:
+        raise ValueError(f"{missing} student row(s) have no StudentID.")
+    duplicated = ids.str.casefold().duplicated(keep=False)
+    if duplicated.any():
+        examples = ids[duplicated].unique()
+        raise ValueError("Duplicate StudentID values: " + ", ".join(examples[:8])
+                         + (" …" if len(examples) > 8 else ""))
     names = required_column(NAME_HEADERS, "Name")
     if names.fillna("").astype(str).str.strip().eq("").any():
         raise ValueError("Enter a name for every student in the Name column.")
     totals = pd.to_numeric(required_column(TOTAL_HEADERS, "Total Score").astype(str).str.translate(ASCII), errors="coerce")
     if not np.isfinite(totals).all():
         raise ValueError("Enter a numeric overall Total Score for every student.")
+    if (totals < 0).any():
+        raise ValueError("Negative scores found. Scores must be 0 or greater.")
     return totals.reset_index(drop=True)
 
 
@@ -92,12 +103,6 @@ def validate(df: pd.DataFrame, kind: str) -> ValidationResult:
                 "an answer-key row with StudentID = KEY")
         v.errors.append(f"Missing {what}.")
     ids = body[idc]
-    if ids.isna().any():
-        v.errors.append(f"{int(ids.isna().sum())} student row(s) have no StudentID.")
-    dups = ids[ids.duplicated(keep=False) & ids.notna()].unique()
-    if len(dups):
-        v.errors.append("Duplicate StudentID values: " + ", ".join(map(str, dups[:8]))
-                        + (" …" if len(dups) > 8 else ""))
     n = len(body)
     if n < 2:
         v.errors.append("At least 2 students are required to calculate discrimination.")
