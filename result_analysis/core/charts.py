@@ -126,17 +126,23 @@ def interactive(chart: Chart) -> go.Figure:
             line_color="#C13B43",
             annotation_text="Pass threshold 40%",
         )
-    # Translate rendered strings without changing trace data, keys or colors.
-    def localize(obj):
-        if isinstance(obj, dict):
-            return {k: (t(v) if k in {'text','name','hovertemplate'} and isinstance(v,str) else localize(v)) for k,v in obj.items()}
-        if isinstance(obj,list): return [localize(v) for v in obj]
-        return obj
-    original_trace_names = [trace.name for trace in fig.data]
-    fig = go.Figure(localize(fig.to_dict()))
-    for trace_index, trace in enumerate(fig.data):
+    # Translate display fields in place. Plotly 6 encodes numeric arrays in
+    # to_dict(), so rebuilding a figure from that output loses their shape.
+    fig.layout.title.text = t(fig.layout.title.text)
+    fig.layout.legend.title.text = t(fig.layout.legend.title.text)
+    for annotation in fig.layout.annotations:
+        if annotation.text:
+            annotation.text = t(annotation.text)
+    colorbar_title = fig.layout.coloraxis.colorbar.title
+    if colorbar_title.text:
+        colorbar_title.text = t(colorbar_title.text)
+    for trace in fig.data:
+        original_name = trace.name
+        if original_name:
+            trace.name = t(original_name)
+        if trace.hovertemplate:
+            trace.hovertemplate = t(trace.hovertemplate)
         if chart.group == "Section":
-            original_name = original_trace_names[trace_index]
             trace.name = display_section(original_name, language())
             if trace.hovertemplate:
                 trace.hovertemplate = trace.hovertemplate.replace(f"={original_name}<br>", f"={trace.name}<br>")
